@@ -212,7 +212,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .hero {
   position: relative;
   color: #fff;
-  background: #262626 url("../img/hero-equipe.jpg") center / cover no-repeat;
+  background: #262626 url("../img/hero-equipe.webp") center / cover no-repeat;
 }
 .hero::before {
   content: ""; position: absolute; inset: 0;
@@ -258,7 +258,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   display: flex; align-items: center;
   padding: var(--header-h) 0 40px;
   color: #fff;
-  background: #6f7f86 url("../img/page-header.jpg") center / cover no-repeat;
+  background: #6f7f86 url("../img/page-header.webp") center / cover no-repeat;
 }
 .page-hero::before {
   content: ""; position: absolute; inset: 0;
@@ -594,7 +594,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .contact-banner__box {
   min-height: 552px; display: flex; align-items: center;
   padding: 160px 20px 40px;
-  background: #6f7f86 url("../img/page-header.jpg") center / cover no-repeat;
+  background: #6f7f86 url("../img/page-header.webp") center / cover no-repeat;
 }
 .contact-banner__box h2 { color: #fff; font-size: 40px; margin: 0; }
 .contact-section .container { max-width: 1100px; }
@@ -1422,4 +1422,31 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @media (min-width: 901px) and (max-height: 780px) {
   .hero-pin .hero h1 { font-size: clamp(2.4rem, 3.6vw, 3.6rem); margin-bottom: 14px; }
   .hero-pin .hero__cta { margin-top: 26px; }
+}
+
+/* Sobre a Clínica: o topo mostra a sala de atendimento da clínica.
+   A foto é clara, então escurece um pouco mais para o título branco aparecer. */
+.page-hero--clinica { background-image: url("../img/sala-atendimento.webp"); background-position: center 55%; }
+.page-hero--clinica::before {
+  background:
+    linear-gradient(90deg, rgba(20, 28, 36, .55) 0, rgba(20, 28, 36, .2) 60%, rgba(20, 28, 36, .1) 100%),
+    linear-gradient(180deg, rgba(20, 28, 36, .45) 0, rgba(20, 28, 36, 0) 30%);
+}
+
+/* Serviços: foto própria no topo (psicóloga em atendimento), com os rostos
+   à mostra; escurecida à esquerda para o título branco aparecer. */
+.page-hero--servicos { background-image: url("../img/servicos-header.webp"); background-position: center 28%; }
+.page-hero--servicos::before {
+  background:
+    linear-gradient(90deg, rgba(20, 28, 36, .55) 0, rgba(20, 28, 36, .2) 55%, rgba(20, 28, 36, .05) 100%),
+    linear-gradient(180deg, rgba(20, 28, 36, .45) 0, rgba(20, 28, 36, 0) 30%);
+}
+
+/* Páginas de cada serviço: o topo usa a mesma foto da capa do serviço
+   (definida no próprio HTML, em style="background-image: …"). */
+.page-hero--capa { background-position: center 30%; }
+.page-hero--capa::before {
+  background:
+    linear-gradient(90deg, rgba(20, 28, 36, .55) 0, rgba(20, 28, 36, .2) 55%, rgba(20, 28, 36, .05) 100%),
+    linear-gradient(180deg, rgba(20, 28, 36, .45) 0, rgba(20, 28, 36, 0) 30%);
 }

@@ -31,11 +31,47 @@ Depois, abra http://localhost:8080 no navegador.
 
 Os formulários enviam pelo **FormSubmit** (gratuito, sem cadastro) para `contato@meucerebrosaudavel.com.br`.
 No **primeiro envio** depois de publicar, o FormSubmit manda um e-mail de ativação para esse endereço. É só clicar no link uma vez.
-Para trocar o e-mail de destino, altere o `action` dos `<form>` em `nossa-equipe/index.html` (aba de contato) e nas páginas de perfil.
+Para trocar o e-mail de destino, altere o endereço do FormSubmit em `assets/js/main.js` (janela "Entre em contato", usada em todas as páginas) e no `action` dos `<form>` que ainda existirem nas páginas.
 
 ## Publicar
 
 Funciona em qualquer hospedagem estática (Netlify, Vercel, Cloudflare Pages, GitHub Pages) ou na hospedagem atual, via FTP. Envie o conteúdo desta pasta para a raiz do domínio.
+
+## SEO
+
+Já configurado em todas as páginas:
+
+- **Título e descrição.** Cada página tem os seus, focados no que as pessoas buscam (ex.: "Psicólogo na Av. Paulista", "Terapia de Casal", "Avaliação Neuropsicológica em São Paulo").
+- **Link canônico, Open Graph e Twitter Card.** Ao compartilhar no WhatsApp, Instagram ou LinkedIn, aparecem foto, título e descrição.
+- **Dados estruturados (JSON-LD, schema.org).** É o que o Google usa para entender o site:
+  - Home: clínica local (`Psychologist` / `MedicalClinic`) com endereço, telefone, e-mail, horário, Instagram, serviços e equipe.
+  - Perfis: cada profissional (`Person`), com CRP e especialidades.
+  - Serviços: cada serviço (`Service`).
+  - Blog: os artigos (`BlogPosting`).
+  - FAQ: as perguntas (`FAQPage`).
+  - Todas as páginas internas: trilha de navegação (`BreadcrumbList`).
+- **sitemap.xml** (com data de atualização) e **robots.txt**.
+- **Páginas fora do Google.** A 404 e o redirecionamento de fale-conosco não são indexados.
+- **Imagens.** Têm texto alternativo e carregamento sob demanda. A foto do topo da home é pré-carregada.
+
+Ao mudar endereço, telefone, horário ou equipe, atualize também o JSON-LD da home
+(bloco `<script type="application/ld+json" data-seo="1">` no `<head>`).
+O CEP não foi incluído: acrescente `"postalCode": "....."` no `address`.
+
+Depois de publicar (é isso que leva à primeira página nas buscas locais):
+
+1. **Google Search Console**:
+   - Adicione o domínio em search.google.com/search-console.
+   - Envie `https://meucerebrosaudavel.com.br/sitemap.xml`.
+   - Peça a indexação da home.
+2. **Perfil da Empresa no Google (Google Business Profile)**. É o mais importante para "psicólogo perto de mim" e "psicólogo Av. Paulista":
+   - Use o mesmo nome, endereço e telefone do site.
+   - Categoria "Psicólogo".
+   - Coloque fotos, os horários e o link do site.
+3. **Avaliações no Google.** Peça aos pacientes, respeitando o Código de Ética do CFP: sem depoimentos em troca de vantagens.
+4. **Mesmos dados em todo lugar.** Use nome, endereço e telefone idênticos no Instagram, Doctoralia e outros cadastros.
+5. **Blog.** Publique artigos com frequência (1 a 2 por mês) sobre dúvidas reais dos pacientes. Cada artigo novo entra no `sitemap.xml`.
+6. **Velocidade.** Teste em pagespeed.web.dev depois de publicar.
 
 ## Observações
 
