@@ -94,26 +94,31 @@
       var lr = navLogo.getBoundingClientRect(), nr = nav.getBoundingClientRect();
       var len = phone ? W : H;
       var s = phone ? lr.right - nr.left - 14 : lr.bottom - nr.top - 14;  /* começa saindo da logo */
-      var e = len - 16;
+      /* termina antes da curva da ponta arredondada da barra, para a linha
+         (e a descida da última aba) não sair pelo canto */
+      var e = len - 26;
       var rest = (phone ? H : W) - 6, top = 1.5;                          /* rente à borda / borda oposta */
       var peak = rest + (top - rest) * cur.k;
-      var a0 = Math.max(cur.a0, s + 16), a1 = Math.min(cur.a1, e - 16);
-      if (a1 < a0) a1 = a0;
       var cw = phone ? 15 : 13;                                         /* meia largura da curva */
-      var r0 = a0 - cw, r1 = a0 + cw, f0 = a1 - cw, f1 = a1 + cw;
+      var a0 = Math.max(cur.a0, s + 16), a1 = Math.min(cur.a1, e);
+      if (a1 < a0) a1 = a0;
+      var r0 = a0 - cw, r1 = a0 + cw, f0 = a1 - cw, f1 = Math.min(a1 + cw, e);
+      /* Na última aba não há espaço para descer antes da ponta arredondada:
+         a linha sobe e termina no alto (t = 0); nas outras desce inteira (t = 1) */
+      var t = Math.max(0, Math.min(1, (e - a1) / cw));
+      var yEnd = peak + (rest - peak) * t;
       var m0 = (r0 + r1) / 2, m1 = (f0 + f1) / 2;
       /* Pontos no sistema "ao longo da barra" (u) × "através" (v) */
       function P(u, v) { return phone ? u + "," + v : v + "," + u; }
-      var d = "M" + P(s, rest) + " L" + P(r0, rest) +
-        " C" + P(m0, rest) + " " + P(m0, peak) + " " + P(r1, peak) +
+      var hump = " C" + P(m0, rest) + " " + P(m0, peak) + " " + P(r1, peak) +
         " L" + P(f0, peak) +
-        " C" + P(m1, peak) + " " + P(m1, rest) + " " + P(f1, rest) +
-        " L" + P(e, rest);
+        " C" + P(m1, peak) + " " + P(m1, yEnd) + " " + P(f1, yEnd);
+      /* sem descida completa, a aba vai até a ponta da barra (o canto arredondado recorta) */
+      var tail = t < 1 ? " L" + P(len, yEnd) : (f1 < e ? " L" + P(e, rest) : "");
+      var d = "M" + P(s, rest) + " L" + P(r0, rest) + hump + tail;
       pLine.setAttribute("d", d);
-      pGlow.setAttribute("d", "M" + P(r0, rest) +
-        " C" + P(m0, rest) + " " + P(m0, peak) + " " + P(r1, peak) +
-        " L" + P(f0, peak) +
-        " C" + P(m1, peak) + " " + P(m1, rest) + " " + P(f1, rest) + " Z");
+      pGlow.setAttribute("d", "M" + P(r0, rest) + hump +
+        (t < 1 ? " L" + P(len, yEnd) + " L" + P(len, rest) : " L" + P(f1, rest)) + " Z");
       fade.setAttribute("x1", phone ? s : 0); fade.setAttribute("y1", phone ? 0 : s);
       fade.setAttribute("x2", phone ? e : 0); fade.setAttribute("y2", phone ? 0 : e);
       /* brilho de dentro da aba: mais forte na borda de onde a curva sai */
@@ -233,6 +238,10 @@
   }
 
   var targets = document.querySelectorAll(".reveal, .img-reveal, [data-split], [data-count]");
+  /* O número final já está no HTML (é o que o Google lê); a animação parte do zero */
+  if (!reduce && "IntersectionObserver" in window) {
+    document.querySelectorAll("[data-count]").forEach(function (el) { el.textContent = "0"; });
+  }
 
   if ("IntersectionObserver" in window && !reduce) {
     var pending = [];
@@ -509,6 +518,28 @@
     window.addEventListener("resize", request);
     render();
 
+    /* Link direto para um integrante (ex.: nossa-equipe/#luciane-lopes, usado
+       na página Sobre): rola até a posição em que ele aparece no palco */
+    function goToHash() {
+      var id = decodeURIComponent(location.hash.slice(1));
+      if (!id) return;
+      for (var i = 0; i < n; i++) {
+        if (panels[i].id === id) {
+          var top = teamScroll.getBoundingClientRect().top + window.pageYOffset;
+          window.scrollTo(0, Math.round(top + i * segment()));
+          shown = null;
+          render();
+          return;
+        }
+      }
+    }
+    if (location.hash) {
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      goToHash();
+      window.addEventListener("load", goToHash);
+    }
+    window.addEventListener("hashchange", goToHash);
+
 
     /* Celular/tablet: "Ler mais" desfoca o fundo e mostra a biografia completa */
     var moreBtns = teamScroll.querySelectorAll("[data-more]");
@@ -560,6 +591,217 @@
       moreBtns.forEach(function (btn) { btn.hidden = true; });
     }
   }
+
+  /* ---------- Rolagem em passos (teste) ----------
+     Nos trechos com animação presa à rolagem (topo da home e troca de
+     integrantes em Nossa equipe), cada GESTO vale um passo: um giro da roda,
+     uma "puxada" no trackpad (com o embalo dele) ou um deslizar no celular
+     leva até o próximo ponto, com uma animação suave, e o resto do gesto é
+     ignorado. Fora desses trechos a rolagem continua livre.
+     Para comparar: ?rolagem=normal desliga e ?rolagem=passos liga de novo
+     (a escolha fica guardada neste navegador). */
+  var stepChoice = (location.search.match(/[?&]rolagem=(normal|passos)/) || [])[1];
+  try {
+    if (stepChoice) localStorage.setItem("rolagem", stepChoice);
+    else stepChoice = localStorage.getItem("rolagem");
+  } catch (e) {}
+  if (stepChoice !== "normal" && !reduce && (heroPin || teamScroll)) {
+    /* Grupos de pontos de parada (posição de rolagem, em px) */
+    function stepGroups() {
+      var groups = [];
+      if (heroPin) groups.push([0, Math.round(window.innerHeight)]); /* foto inteira → conteúdo por cima */
+      if (teamScroll) {
+        var st = teamScroll.querySelector(".team-stage");
+        var np = teamScroll.querySelectorAll(".team-panel").length;
+        var top = teamScroll.getBoundingClientRect().top + window.pageYOffset;
+        var seg = (teamScroll.offsetHeight - st.offsetHeight) / Math.max(np - 1, 1);
+        var g = [];
+        for (var i = 0; i < np; i++) g.push(Math.round(top + i * seg));
+        groups.push(g);
+      }
+      return groups;
+    }
+    var TOL = 3;
+    /* Para onde vai um gesto que sai de y na direção de dy (null = rolagem livre) */
+    function stepTarget(y, dy) {
+      var groups = stepGroups(), i, g, k;
+      for (i = 0; i < groups.length; i++) {
+        g = groups[i];
+        var first = g[0], last = g[g.length - 1];
+        if (dy > 0) {
+          if (y >= first - TOL && y < last - TOL) {
+            for (k = 0; k < g.length; k++) if (g[k] > y + TOL) return g[k];
+          }
+          if (y < first - TOL && y + dy >= first) return first;      /* entrando por cima */
+        } else {
+          if (y <= last + TOL && y > first + TOL) {
+            for (k = g.length - 1; k >= 0; k--) if (g[k] < y - TOL) return g[k];
+          }
+          if (y > last + TOL && y + dy <= last) return last;          /* entrando por baixo */
+        }
+      }
+      return null;
+    }
+    function inZone(y) {
+      return stepGroups().some(function (g) { return y > g[0] + TOL && y < g[g.length - 1] - TOL; });
+    }
+
+    var stepping = false, lastDir = 1;
+    function stepTo(to) {
+      var from = window.pageYOffset, t0 = performance.now();
+      var dur = Math.min(1200, 650 + Math.abs(to - from) * 0.35);
+      stepping = true;
+      lastDir = to > from ? 1 : -1;
+      function frame(now) {
+        var k = Math.min((now - t0) / dur, 1);
+        var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        window.scrollTo(0, from + (to - from) * e);
+        if (k < 1) requestAnimationFrame(frame);
+        else stepping = false;
+      }
+      requestAnimationFrame(frame);
+    }
+    function blocked() { return !!document.querySelector("dialog[open]") || (nav && nav.classList.contains("is-open")); }
+
+    /* Roda do mouse / trackpad: eventos com menos de 220 ms entre si são o mesmo gesto */
+    var lastWheel = 0, gestureUsed = false;
+    window.addEventListener("wheel", function (e) {
+      if (e.defaultPrevented || e.ctrlKey || blocked()) return;
+      var now = performance.now();
+      if (now - lastWheel > 220 && !stepping) gestureUsed = false;
+      lastWheel = now;
+      if (stepping || gestureUsed) { e.preventDefault(); return; }
+      var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
+      if (Math.abs(dy) < 1) return;
+      var to = stepTarget(window.pageYOffset, dy);
+      if (to === null) return;
+      e.preventDefault();
+      gestureUsed = true;
+      stepTo(to);
+    }, { passive: false });
+
+    /* Teclado: setas, Page Up/Down e espaço também andam um passo */
+    document.addEventListener("keydown", function (e) {
+      if (blocked() || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+      var vh = window.innerHeight, dy = 0;
+      if (e.key === "ArrowDown") dy = 80;
+      else if (e.key === "ArrowUp") dy = -80;
+      else if (e.key === "PageDown" || (e.key === " " && !e.shiftKey)) dy = vh * 0.9;
+      else if (e.key === "PageUp" || (e.key === " " && e.shiftKey)) dy = -vh * 0.9;
+      if (!dy) return;
+      if (stepping) { e.preventDefault(); return; }
+      var to = stepTarget(window.pageYOffset, dy);
+      if (to === null) return;
+      e.preventDefault();
+      stepTo(to);
+    });
+
+    /* Toque (celular/tablet): o primeiro movimento decide; dentro do trecho,
+       o dedo não arrasta a página e, ao soltar, anda um passo */
+    var ty0 = null, tTarget = null, tDecided = false;
+    window.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1 || blocked()) { ty0 = null; return; }
+      ty0 = e.touches[0].clientY; tTarget = null; tDecided = false;
+    }, { passive: true });
+    window.addEventListener("touchmove", function (e) {
+      if (ty0 === null) return;
+      if (stepping) { e.preventDefault(); return; }
+      var dy = ty0 - e.touches[0].clientY;
+      if (!tDecided) {
+        if (Math.abs(dy) < 6) return;
+        tDecided = true;
+        /* um deslizar pode embalar até ~1 tela: se isso entraria num trecho,
+           já trata como entrada nele (para na borda, sem atravessar) */
+        tTarget = stepTarget(window.pageYOffset, (dy > 0 ? 1 : -1) * window.innerHeight);
+      }
+      if (tTarget !== null) e.preventDefault();
+    }, { passive: false });
+    window.addEventListener("touchend", function (e) {
+      if (ty0 === null) return;
+      var dy = ty0 - (e.changedTouches[0] ? e.changedTouches[0].clientY : ty0);
+      if (tTarget !== null && !stepping && Math.abs(dy) > 24) stepTo(tTarget);
+      ty0 = null;
+    }, { passive: true });
+
+    /* Rede de segurança: se a página parar no meio de um trecho (embalo do
+       dedo, barra de rolagem, link), completa o passo na direção do movimento */
+    var settleTimer = 0, prevY = window.pageYOffset;
+    window.addEventListener("scroll", function () {
+      var y = window.pageYOffset;
+      if (!stepping && y !== prevY) lastDir = y > prevY ? 1 : -1;
+      /* O embalo de um "arremesso" entrou num trecho vindo de fora:
+         para na borda dele em vez de atravessar vários pontos de uma vez */
+      if (!stepping && ty0 === null) {
+        var gs = stepGroups();
+        for (var i = 0; i < gs.length; i++) {
+          var first = gs[i][0], last = gs[i][gs[i].length - 1];
+          if (prevY > last + TOL && y < last - TOL) { prevY = y; stepTo(last); return; }
+          if (prevY < first - TOL && y > first + TOL) { prevY = y; stepTo(first); return; }
+        }
+      }
+      prevY = y;
+      if (stepping) return;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(function () {
+        if (stepping || ty0 !== null || blocked()) return;
+        var yy = window.pageYOffset;
+        if (!inZone(yy)) return;
+        /* já está parado num ponto (ex.: link com #âncora): não mexe */
+        var gs2 = stepGroups();
+        for (var g = 0; g < gs2.length; g++)
+          for (var k = 0; k < gs2[g].length; k++)
+            if (Math.abs(gs2[g][k] - yy) <= TOL) return;
+        var to = stepTarget(yy, lastDir);
+        if (to !== null) stepTo(to);
+      }, 160);
+    }, { passive: true });
+  }
+
+  /* ---------- Serviços: troca do fundo pelas miniaturas ---------- */
+  document.querySelectorAll("[data-svc-hero]").forEach(function (hero) {
+    var bgs = hero.querySelectorAll(".svc-hero__bg");
+    var slides = hero.querySelectorAll(".svc-hero__slide");
+    var thumbs = hero.querySelectorAll(".svc-thumb");
+    var count = hero.querySelector(".svc-hero__count b");
+    /* As outras capas só são baixadas depois que a página carrega, para não
+       disputar banda com a primeira (que é o maior elemento da tela) */
+    function loadAll() {
+      bgs.forEach(function (img) {
+        if (img.dataset.srcset) { img.srcset = img.dataset.srcset; img.removeAttribute("data-srcset"); }
+        if (img.dataset.src) { img.src = img.dataset.src; img.removeAttribute("data-src"); }
+      });
+    }
+    if (document.readyState === "complete") setTimeout(loadAll, 300);
+    else window.addEventListener("load", function () { setTimeout(loadAll, 300); });
+    function show(i) {
+      loadAll();
+      [bgs, slides, thumbs].forEach(function (list) {
+        list.forEach(function (el, j) { el.classList.toggle("is-active", j === i); });
+      });
+      thumbs.forEach(function (t, j) { t.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+      if (count) count.textContent = ("0" + (i + 1)).slice(-2);
+    }
+    thumbs.forEach(function (t) {
+      t.addEventListener("click", function () { show(+t.getAttribute("data-svc")); });
+    });
+  });
+
+  /* ---------- Sobre a Clínica: abas do perfil do Instagram ---------- */
+  document.querySelectorAll(".ig-profile").forEach(function (prof) {
+    var grid = prof.querySelector(".ig-grid");
+    var tabs = prof.querySelectorAll(".ig-tab");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.classList.toggle("is-active", on);
+          t.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        grid.classList.toggle("is-reels", tab.getAttribute("data-ig-filter") === "reel");
+      });
+    });
+  });
 
   /* ---------- Ano no rodapé ---------- */
   document.querySelectorAll("[data-year]").forEach(function (el) {

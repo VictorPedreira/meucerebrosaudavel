@@ -37,6 +37,14 @@ Para trocar o e-mail de destino, altere o endereço do FormSubmit em `assets/js/
 
 Funciona em qualquer hospedagem estática (Netlify, Vercel, Cloudflare Pages, GitHub Pages) ou na hospedagem atual, via FTP. Envie o conteúdo desta pasta para a raiz do domínio.
 
+## Desempenho
+
+- **Fontes** (Marcellus e Sora) ficam em `assets/fonts/`; não dependem mais do Google Fonts.
+- **Fotos em vários tamanhos**: as fotos grandes têm versões `-480`, `-800` e `-1280` (retratos: `-400`, `-600`, `-900`) e o HTML usa `srcset`, então o celular baixa a versão leve. Ao trocar uma foto, gere de novo essas versões com o mesmo nome; ao incluir uma foto nova grande, crie as versões e o `srcset`.
+- **Servidor**: `.htaccess` (Apache/LiteSpeed, a maioria das hospedagens) ativa compressão, cache e os redirecionamentos 301; `_headers` e `_redirects` fazem o mesmo na Netlify e no Cloudflare Pages. Sem compressão no servidor a nota de desempenho cai bastante.
+- **Cache**: CSS e JS levam `?v=` no endereço; ao editar `style.css` ou `main.js`, troque esse número em todas as páginas. Imagens ficam 30 dias em cache.
+- O `.htaccess` força **https** e o endereço **sem www**. Só publique depois que o certificado SSL do domínio estiver ativo.
+
 ## SEO
 
 Já configurado em todas as páginas:
